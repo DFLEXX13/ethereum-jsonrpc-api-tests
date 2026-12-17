@@ -1,0 +1,678 @@
+{
+  "info": {
+    "_postman_id": "cb57daff-fa2c-5bf2-b088-d68b2516db47",
+    "name": "Ethereum JSON-RPC API tests (dRPC public endpoint)",
+    "description": "Same checks as the pytest suite. Run the folders one by one: the public endpoint allows only ~9 requests per minute (HTTP 429 after that). Requests marked 'Known dRPC deviation' are expected to fail the spec check.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Positive",
+      "item": [
+        {
+          "name": "eth_chainId = 0x1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "pm.test('mainnet', () => pm.expect(body.result).to.eql('0x1'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_chainId\",\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "eth_blockNumber is valid hex",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "pm.test('valid hex quantity', () => pm.expect(body.result).to.match(/^0x(0|[1-9a-f][0-9a-f]*)$/));",
+                  "pm.test('block height is realistic', () => pm.expect(parseInt(body.result, 16)).to.be.above(20000000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_blockNumber\",\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "eth_getBalance (WETH contract)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "pm.test('valid hex, > 0', () => { pm.expect(body.result).to.match(/^0x(0|[1-9a-f][0-9a-f]*)$/); pm.expect(parseInt(body.result, 16)).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_getBalance\",\n  \"params\": [\n    \"{{known_address}}\",\n    \"latest\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "eth_getBlockByNumber latest",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "const b = body.result;",
+                  "pm.test('required fields', () => { ['number','hash','parentHash','timestamp','gasLimit','gasUsed','miner','stateRoot','transactions'].forEach(f => pm.expect(b).to.have.property(f)); });",
+                  "pm.test('types', () => { pm.expect(b.hash).to.match(/^0x[0-9a-f]{64}$/); pm.expect(b.transactions).to.be.an('array'); pm.expect(parseInt(b.gasUsed,16)).to.be.at.most(parseInt(b.gasLimit,16)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_getBlockByNumber\",\n  \"params\": [\n    \"latest\",\n    false\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "eth_gasPrice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "pm.test('valid hex, > 0', () => { pm.expect(body.result).to.match(/^0x(0|[1-9a-f][0-9a-f]*)$/); pm.expect(parseInt(body.result,16)).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_gasPrice\",\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "eth_call WETH.decimals() = 18",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "pm.test('decimals is 18', () => pm.expect(parseInt(body.result, 16)).to.eql(18));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_call\",\n  \"params\": [\n    {\n      \"to\": \"{{known_address}}\",\n      \"data\": \"0x313ce567\"\n    },\n    \"latest\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "eth_getTransactionByHash (first mainnet tx)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "pm.test('found, in block 46147', () => { pm.expect(body.result).to.not.eql(null); pm.expect(parseInt(body.result.blockNumber,16)).to.eql(46147); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_getTransactionByHash\",\n  \"params\": [\n    \"0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Batch",
+      "item": [
+        {
+          "name": "Batch: chainId + blockNumber + getBalance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('3 responses, ids 1-3, no errors', () => { pm.expect(body).to.be.an('array').with.lengthOf(3); pm.expect(body.map(x => x.id).sort()).to.eql([1,2,3]); body.forEach(x => pm.expect(x).to.not.have.property('error')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 1,\n    \"method\": \"eth_chainId\",\n    \"params\": []\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 2,\n    \"method\": \"eth_blockNumber\",\n    \"params\": []\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 3,\n    \"method\": \"eth_getBalance\",\n    \"params\": [\n      \"{{known_address}}\",\n      \"latest\"\n    ]\n  }\n]"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Batch with one unknown method (spec: only that item fails)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "// Known dRPC deviation: the whole batch is rejected (HTTP 400).",
+                  "pm.test('item 1 succeeds, item 2 fails with -32601 (spec)', () => { const m = {}; body.forEach(x => m[x.id] = x); pm.expect(m[1].result).to.eql('0x1'); pm.expect(m[2].error.code).to.eql(-32601); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 1,\n    \"method\": \"eth_chainId\",\n    \"params\": []\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 2,\n    \"method\": \"eth_doesNotExist\",\n    \"params\": []\n  }\n]"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Negative",
+      "item": [
+        {
+          "name": "Unknown method -> -32601",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Has a JSON-RPC error object', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e).to.have.property('error'); pm.expect(e).to.not.have.property('result'); });",
+                  "pm.test('Error code is -32601 (spec)', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e.error.code).to.eql(-32601); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_thisMethodDoesNotExist\",\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Invalid params (short address) -> -32602",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Has a JSON-RPC error object', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e).to.have.property('error'); pm.expect(e).to.not.have.property('result'); });",
+                  "pm.test('Error code is -32602 (spec)', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e.error.code).to.eql(-32602); });",
+                  "// Known dRPC deviation: returns -32601 with HTTP 400."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_getBalance\",\n  \"params\": [\n    \"0x123\",\n    \"latest\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Missing params -> -32602",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Has a JSON-RPC error object', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e).to.have.property('error'); pm.expect(e).to.not.have.property('result'); });",
+                  "pm.test('Error code is -32602 (spec)', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e.error.code).to.eql(-32602); });",
+                  "// Known dRPC deviation: returns -32601 with HTTP 400."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_getBalance\",\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Malformed JSON -> -32700",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Has a JSON-RPC error object', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e).to.have.property('error'); pm.expect(e).to.not.have.property('result'); });",
+                  "pm.test('Error code is -32700 (spec)', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e.error.code).to.eql(-32700); });",
+                  "// Known dRPC deviation: returns -32601 inside an array."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"eth_chainId\", \"params\": ["
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Request without method -> -32600",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Has a JSON-RPC error object', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e).to.have.property('error'); pm.expect(e).to.not.have.property('result'); });",
+                  "pm.test('Error code is -32600 (spec)', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e.error.code).to.eql(-32600); });",
+                  "// Known dRPC deviation: returns -32601."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Empty batch -> -32600",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Has a JSON-RPC error object', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e).to.have.property('error'); pm.expect(e).to.not.have.property('result'); });",
+                  "pm.test('Error code is -32600 (spec)', () => { const e = Array.isArray(body) ? body[0] : body; pm.expect(e.error.code).to.eql(-32600); });",
+                  "// Known dRPC deviation: returns [] with HTTP 200."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[]"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unknown transaction hash -> result null",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "pm.test('result is null', () => pm.expect(body.result).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_getTransactionByHash\",\n  \"params\": [\n    \"0x0000000000000000000000000000000000000000000000000000000000000000\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Future block -> result null",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "pm.test('result is null', () => pm.expect(body.result).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_getBlockByNumber\",\n  \"params\": [\n    \"0xffffffffff\",\n    false\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Non-functional",
+      "item": [
+        {
+          "name": "Response time below threshold",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('JSON-RPC 2.0 envelope', () => { pm.expect(body.jsonrpc).to.eql('2.0'); pm.expect(body.id).to.eql(1); pm.expect(body).to.not.have.property('error'); });",
+                  "pm.test('response time is below max_response_ms', () => pm.expect(pm.response.responseTime).to.be.below(parseInt(pm.environment.get('max_response_ms'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_chainId\",\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
