@@ -29,7 +29,7 @@ pytest
 ```
 
 > **Note:** the free public endpoint allows only about 9 requests per minute and then answers HTTP 429.
-> The client waits and retries, so a full run takes about 4-5 minutes. This is expected.
+> The client waits and retries, so a full run takes about 4-6 minutes on my machine. This is expected. (GitHub runners were not rate-limited: CI finishes in seconds.)
 
 Useful variants:
 
